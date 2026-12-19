@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hallway Escape</title>
+<style>
+@font-face { font-family: "Special Elite"; src: url(fonts/SpecialElite.woff2) format("woff2"); }
+@font-face { font-family: "Bebas Neue"; src: url(fonts/BebasNeue.woff2) format("woff2"); }
+@font-face { font-family: "Oswald"; src: url(fonts/Oswald.woff2) format("woff2"); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #d8d2c8; font-family: "Oswald", Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.hide { display: none !important; }
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; }
+#title { background: radial-gradient(ellipse at 50% 60%, rgba(30,6,6,.55), rgba(0,0,0,.92) 70%); }
+#title h1 { font-family: "Special Elite", monospace; font-size: clamp(54px, 9vw, 132px); margin: 0; letter-spacing: .04em; color: #9d0c0c; text-shadow: 0 0 30px rgba(160,0,0,.45), 0 6px 0 #1a0000; position: relative; animation: flick 6s infinite; }
+#title h1 .d { position: absolute; width: 5px; background: linear-gradient(#9d0c0c, #4a0000); border-radius: 0 0 4px 4px; top: 78%; animation: drip 5s ease-in infinite; }
+@keyframes drip { 0% { height: 0; opacity: 1 } 70% { height: 70px; opacity: 1 } 100% { height: 90px; opacity: 0 } }
+@keyframes flick { 0%, 92%, 100% { opacity: 1 } 93% { opacity: .3 } 94% { opacity: 1 } 96% { opacity: .5 } 97% { opacity: 1 } }
+.sub { font-family: "Special Elite", monospace; color: #8a837a; margin: 6px 0 34px; font-size: 18px; letter-spacing: .12em; }
+#online .code { font-family: "Bebas Neue"; font-size: 34px; letter-spacing: .1em; color: #cfc8bd; margin: 4px 0 6px; }
+#online .code b { color: #ff3b2e; letter-spacing: .3em; font-weight: normal; user-select: text; }
+#online .note { font-size: 14px; color: #8b847a; margin: 6px 0; }
+#online input { background: #111; border: 1px solid #3a3a3a; color: #e8e0d4; font: 18px Oswald; padding: 4px 8px; }
+#onl-players { margin: 10px 0; display: flex; flex-direction: column; gap: 4px; }
+#onl-players div { font: 20px Oswald; color: #ddd; background: rgba(30,30,30,.6); padding: 4px 10px; border-left: 3px solid #555; }
+#onl-players div.me { border-left-color: #ff3b2e; }
+.diffs.mini .diff { padding: 10px 14px; min-height: 0; } .diffs.mini .diff h3 { font-size: 26px; margin: 0; }
+.mpstat { font-size: 15px; color: #a9a196; }
+#team { position: absolute; left: 16px; top: 14px; font: 14px Oswald; color: #bdb5a9; display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
+#team .t b { display: inline-block; width: 70px; height: 5px; background: #333; margin-left: 8px; vertical-align: middle; }
+#team .t b i { display: block; height: 100%; background: #a11; }
+#team .t.dead { color: #6a2a2a; text-decoration: line-through; } #team .t.esc { color: #7fbf7f; }
+.menu { display: flex; flex-direction: column; gap: 10px; width: min(420px, 86vw); }
+.btn { font-family: "Bebas Neue", sans-serif; font-size: 30px; letter-spacing: .12em; padding: 10px 18px 6px; background: rgba(20,20,20,.7); border: 1px solid #3a3a3a; color: #cfc8bd; cursor: pointer; text-align: left; transition: all .12s; position: relative; }
+.btn:hover { background: rgba(110,8,8,.55); border-color: #9d0c0c; color: #fff; padding-left: 26px; }
+.btn small { font-family: "Oswald"; font-size: 13px; letter-spacing: .04em; color: #8b847a; display: block; margin-top: -2px; }
+.diffs { display: flex; gap: 10px; width: min(720px, 92vw); }
+.diff { flex: 1; padding: 16px 14px; border: 1px solid #333; background: rgba(15,15,15,.75); cursor: pointer; transition: .12s; }
+.diff:hover { border-color: #9d0c0c; background: rgba(80,5,5,.5); }
+.diff h3 { font-family: "Bebas Neue"; font-size: 34px; letter-spacing: .1em; margin: 0 0 4px; color: #e0d8cc; }
+.diff p { margin: 0; font-size: 14px; color: #9a9389; line-height: 1.4; }
+.diff .best { margin-top: 10px; font-size: 13px; color: #c0392b; }
+.panel { background: rgba(8,8,8,.88); border: 1px solid #333; padding: 26px 30px; width: min(620px, 92vw); max-height: 86vh; overflow: auto; }
+.panel h2 { font-family: "Bebas Neue"; letter-spacing: .12em; font-size: 40px; margin: 0 0 14px; color: #b31212; }
+.panel p, .panel li { color: #b3ab9f; line-height: 1.6; font-size: 16px; }
+.keys b { display: inline-block; min-width: 26px; padding: 1px 7px; border: 1px solid #555; border-bottom-width: 3px; border-radius: 4px; font-weight: normal; color: #eee; text-align: center; margin-right: 4px; font-size: 13px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 12px 0; color: #c8c0b4; }
+.row input[type=range] { width: 220px; accent-color: #9d0c0c; }
+.row select { background: #111; color: #ddd; border: 1px solid #444; padding: 4px 8px; font-family: Oswald; }
+.back { margin-top: 18px; }
+/* HUD */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+#bottom { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 7px; }
+#hpwrap { width: 352px; display: flex; align-items: center; gap: 9px; }
+#hpwrap .lab { font-family: "Bebas Neue"; letter-spacing: .1em; font-size: 20px; color: #c9302c; width: 26px; }
+#hpbar { flex: 1; height: 14px; background: rgba(0,0,0,.65); border: 1px solid rgba(255,255,255,.18); position: relative; overflow: hidden; }
+#hpfill { position: absolute; inset: 0; width: 100%; background: linear-gradient(#c8231e, #6e0a08); transition: width .25s; }
+#hplag { position: absolute; inset: 0; width: 100%; background: rgba(255,240,220,.55); transition: width .9s .25s; }
+#hptxt { font-size: 13px; color: #ddd; width: 34px; text-align: right; }
+#inv { display: flex; gap: 6px; pointer-events: auto; }
+.slot { width: 66px; height: 66px; background: rgba(0,0,0,.62); border: 1px solid rgba(255,255,255,.16); position: relative; display: flex; align-items: center; justify-content: center; font-size: 30px; cursor: pointer; }
+.slot .n { position: absolute; left: 5px; top: 2px; font-size: 12px; color: #8a8a8a; }
+.slot .nm { position: absolute; left: 0; right: 0; bottom: 2px; font-size: 10px; text-align: center; color: #bbb; letter-spacing: .03em; }
+.slot.full { border-color: rgba(220,200,170,.35); }
+.slot.flash { animation: sflash .5s; }
+@keyframes sflash { 0% { background: rgba(200,170,120,.5) } 100% { background: rgba(0,0,0,.62) } }
+#bars2 { width: 352px; display: flex; gap: 8px; align-items: center; font-size: 11px; color: #888; }
+.thin { flex: 1; height: 4px; background: rgba(255,255,255,.08); position: relative; }
+.thin i { position: absolute; left: 0; top: 0; bottom: 0; background: #cfc8b8; width: 100%; }
+#bat i { background: #e8d36a; }
+#prompt { position: absolute; left: 50%; bottom: 168px; transform: translateX(-50%); font-size: 19px; color: #eee; text-shadow: 0 2px 6px #000; letter-spacing: .03em; white-space: nowrap; }
+#prompt b { border: 1px solid #888; border-bottom-width: 3px; padding: 0 7px; border-radius: 4px; margin-right: 6px; font-weight: normal; }
+#msg { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); font-family: "Special Elite"; font-size: 26px; color: #d8d0c4; text-shadow: 0 2px 10px #000; text-align: center; transition: opacity 1s; opacity: 0; max-width: 80vw; }
+#hurt { position: fixed; inset: 0; pointer-events: none; z-index: 9; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 40%, rgba(120,0,0,.85) 100%); opacity: 0; }
+#black { position: fixed; inset: 0; background: #000; z-index: 15; opacity: 0; pointer-events: none; }
+#white { position: fixed; inset: 0; background: #fff; z-index: 16; opacity: 0; pointer-events: none; }
+#dead, #win { background: rgba(0,0,0,.88); }
+#dead h1 { font-family: "Special Elite"; color: #a50d0d; font-size: clamp(60px, 9vw, 120px); margin: 0; text-shadow: 0 0 40px rgba(170,0,0,.5); }
+#win h1 { font-family: "Special Elite"; color: #eae4d8; font-size: clamp(56px, 8vw, 110px); margin: 0; }
+.stat { font-size: 20px; color: #a9a196; margin: 8px 0 28px; text-align: center; line-height: 1.6; }
+#pause { background: rgba(0,0,0,.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+#loading { background: #000; z-index: 30; font-family: "Special Elite"; font-size: 22px; color: #777; letter-spacing: .2em; }
+#tip { position: absolute; right: 18px; top: 16px; font-size: 13px; color: rgba(255,255,255,.35); text-align: right; line-height: 1.6; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hurt"></div>
+<div id="black"></div>
+<div id="white"></div>
+
+<div id="hud" class="hide"><div id="team"></div>
+  <div id="tip">WASD move · drag mouse / ←→ look · SHIFT sprint · E pick up · 1-5 use · F flashlight · ESC pause</div>
+  <div id="msg"></div>
+  <div id="prompt"></div>
+  <div id="bottom">
+    <div id="hpwrap"><span class="lab">HP</span><div id="hpbar"><div id="hplag"></div><div id="hpfill"></div></div><span id="hptxt">100</span></div>
+    <div id="inv"></div>
+    <div id="bars2"><span>STAMINA</span><div class="thin" id="sta"><i></i></div><span>🔦</span><div class="thin" id="bat"><i></i></div></div>
+  </div>
+</div>
+
+<div id="loading" class="screen">LOADING</div>
+
+<div id="title" class="screen hide">
+  <h1>HALLWAY ESCAPE<span class="d" style="left:12%"></span><span class="d" style="left:47%;animation-delay:1.7s"></span><span class="d" style="left:83%;animation-delay:3.1s"></span></h1>
+  <div class="sub">YOU ARE IN THE MIDDLE OF THE MAZE. GET OUT.</div>
+  <div class="menu" id="mainmenu">
+    <div class="btn" data-go="diff">PLAY<small>Pick how deep the maze goes</small></div>
+    <div class="btn" data-go="online">PLAY ONLINE<small>2–4 players escape together</small></div>
+    <div class="btn" data-go="how">HOW TO PLAY</div>
+    <div class="btn" data-go="settings">SETTINGS</div>
+  </div>
+  <div class="diffs hide" id="diffmenu">
+    <div class="diff" data-diff="easy"><h3>LOST</h3><p>Small maze. It gives up quickly. More supplies.</p><div class="best" data-best="easy"></div></div>
+    <div class="diff" data-diff="normal"><h3>DEEPER</h3><p>Bigger maze. It hunts longer and hits harder.</p><div class="best" data-best="normal"></div></div>
+    <div class="diff" data-diff="hard"><h3>NO WAY OUT</h3><p>Huge maze. It hears every running step. One hit nearly kills.</p><div class="best" data-best="hard"></div></div>
+  </div>
+</div>
+
+<div id="online" class="screen hide"><div class="panel">
+  <h2>PLAY ONLINE</h2>
+  <div id="onl-start">
+    <div class="row">Your name <input id="onl-name" maxlength="20" placeholder="Player"></div>
+    <div class="menu" style="width:100%">
+      <div class="btn" data-go="mp-create">CREATE A ROOM<small>You get a 5-letter code to send your friends</small></div>
+      <div class="row">Room code <input id="onl-code" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase;width:120px;letter-spacing:.2em"> <span class="btn small" data-go="mp-join" style="font-size:22px;padding:4px 14px 2px">JOIN</span></div>
+    </div>
+  </div>
+  <div id="onl-lobby" class="hide">
+    <div class="code">ROOM <b id="onl-roomcode">-----</b></div>
+    <div class="note">Send this code to up to 3 friends. They open Hallway Escape (or play in a browser at <b style="user-select:text">duyreviewagent-droid.github.io/hallway-escape</b>) → PLAY ONLINE → type the code.</div>
+    <div id="onl-players"></div>
+    <div id="onl-hostctl">
+      <div class="note">Pick the maze (host):</div>
+      <div class="diffs mini">
+        <div class="diff" data-mpdiff="easy"><h3>LOST</h3></div>
+        <div class="diff" data-mpdiff="normal"><h3>DEEPER</h3></div>
+        <div class="diff" data-mpdiff="hard"><h3>NO WAY OUT</h3></div>
+      </div>
+    </div>
+    <div id="onl-wait" class="note">Waiting for the host to start…</div>
+  </div>
+  <div id="onl-status" class="note"></div>
+  <div class="btn back" data-go="mp-leave">BACK</div>
+</div></div>
+
+<div id="how" class="screen hide"><div class="panel">
+  <h2>HOW TO PLAY</h2>
+  <p>You wake up in the middle of a steel maze. Find the <b>keycard</b>, then find the red <b>EXIT</b> door at the edge of the maze. Green EXIT signs at some crossings point the shortest way out, if they still work.</p>
+  <p>Sometimes, when you turn into a hallway, <b>something is standing at the far end</b>, facing away. Its head turns around first. Then it runs, <b>exactly as fast as you can sprint</b>. You can't outrun it. Get out of its sight and stop sprinting: it can hear you running. Lit flares hold it back.</p>
+  <p class="keys"><b>W A S D</b> move &nbsp; <b>drag mouse</b> or <b>← →</b> look &nbsp; <b>SHIFT</b> sprint &nbsp; <b>E</b> pick up / use door &nbsp; <b>1-5</b> use item &nbsp; <b>Q</b> drop item &nbsp; <b>F</b> flashlight &nbsp; <b>ESC</b> pause</p>
+  <p>Inventory holds 5 things: bandages and medkits heal, energy drinks give endless sprint for a moment, batteries recharge the flashlight, flares hold the figure back for 20 seconds.</p>
+  <div class="btn back" data-go="title">BACK</div>
+</div></div>
+
+<div id="settings" class="screen hide"><div class="panel">
+  <h2>SETTINGS</h2>
+  <div class="row">Master volume <input type="range" min="0" max="1" step="0.05" data-set="master"></div>
+  <div class="row">Music <input type="range" min="0" max="1" step="0.05" data-set="music"></div>
+  <div class="row">Sound effects <input type="range" min="0" max="1" step="0.05" data-set="sfx"></div>
+  <div class="row">Mouse sensitivity <input type="range" min="0.2" max="3" step="0.1" data-set="sens"></div>
+  <div class="row">Graphics <select data-set="gfx"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select></div>
+  <div class="row">Lock mouse (hide cursor while playing) <select data-set="lock"><option value="0">Off</option><option value="1">On</option></select></div>
+  <div class="btn back" data-go="back">BACK</div>
+</div></div>
+
+<div id="pause" class="screen hide"><div class="menu">
+  <div class="btn" data-go="resume">RESUME</div>
+  <div class="btn" data-go="settings">SETTINGS</div>
+  <div class="btn" data-go="quit">QUIT TO TITLE</div>
+</div></div>
+
+<div id="dead" class="screen hide">
+  <h1>IT GOT YOU</h1>
+  <div class="stat" id="deadstat"></div>
+  <div class="stat mpstat" id="deadmp"></div>
+  <div class="menu"><div class="btn" data-go="retry">TRY AGAIN<small>A new maze</small></div><div class="btn" data-go="quit">TITLE</div></div>
+</div>
+<div id="win" class="screen hide">
+  <h1>YOU ESCAPED</h1>
+  <div class="stat" id="winstat"></div>
+  <div class="stat mpstat" id="winmp"></div>
+  <div class="menu"><div class="btn" data-go="retry">PLAY AGAIN</div><div class="btn" data-go="quit">TITLE</div></div>
+</div>
+
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

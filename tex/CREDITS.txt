@@ -1,0 +1,2 @@
+Textures from ambientCG.com (CC0 1.0 public domain):
+wall_* = MetalPlates013, floor_* = DiamondPlate008C, ceil_* = CorrugatedSteel005, rust_* = Metal041B
